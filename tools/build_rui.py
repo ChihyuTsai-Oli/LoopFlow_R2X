@@ -1,6 +1,7 @@
-"""從三個產品的工具列複製 4 顆按鈕，組成 LoopFlow R2X。
+"""從三個產品的工具列複製按鈕，組成 LoopFlow R2X。
 
 圖示整段原文複製，避免 XML 解析器改寫 SVG。
+已有的按鈕沿用原本的 GUID，使用者改過的工具列才不會失效；只有新按鈕才產生新的。
 """
 from __future__ import annotations
 
@@ -29,8 +30,37 @@ SIDE_RE = {
 BITMAP_RE = re.compile(r'\bbitmap_id="([^"]+)"')
 
 
-def gid() -> str:
-    return str(uuid.uuid4())
+TEXT_RE = re.compile(r"<text>.*?</text>", re.DOTALL)
+SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.DOTALL)
+SPACER_RE = re.compile(r'<tool_bar_item guid="([^"]+)" button_style="spacer" />')
+KNOWN: dict = {}
+
+
+def gid(key: str) -> str:
+    """key 是用途加指令；現行 .rui 有這個項目就沿用它的 GUID。"""
+    return KNOWN.get(key) or str(uuid.uuid4())
+
+
+def script_of(macro: str) -> str:
+    return SCRIPT_RE.search(macro).group(1).strip()
+
+
+def remember(text: str) -> None:
+    """記下現行 LoopFlow_R2X.rui 的 GUID。"""
+    KNOWN["root"] = re.search(r'<RhinoUI\b[^>]*\bguid="([^"]+)"', text).group(1)
+    KNOWN["group"] = re.search(r'<tool_bar_group guid="([^"]+)"', text).group(1)
+    tab = re.search(r'<tool_bar guid="([^"]+)" bitmap_id="([^"]+)"', text)
+    KNOWN["tab"], KNOWN["tab icon"] = tab.groups()
+    KNOWN["tab icon block"] = blocks(ICON_RE, text)[KNOWN["tab icon"]]
+    for index, spacer in enumerate(SPACER_RE.findall(text), 1):
+        KNOWN["spacer " + str(index)] = spacer
+    macros = blocks(MACRO_RE, text)
+    for guid, macro in macros.items():
+        KNOWN["macro " + script_of(macro)] = guid
+        KNOWN["icon " + script_of(macro)] = BITMAP_RE.search(macro).group(1)
+    for item in ITEM_RE.findall(SPACER_RE.sub("", text)):
+        left = SIDE_RE["left_macro_id"].search(item).group(1).strip()
+        KNOWN["item " + script_of(macros[left])] = GUID_ATTR.search(item).group(1)
 
 
 def blocks(pattern, text):
@@ -68,14 +98,15 @@ def take_group(path: Path):
                 continue
             if old not in macro_map:
                 cloned = macros[old]
-                new_macro = gid()
+                script = script_of(cloned)
+                new_macro = gid("macro " + script)
                 cloned = GUID_ATTR.sub('guid="' + new_macro + '"', cloned, count=1)
                 bitmap = BITMAP_RE.search(cloned)
                 if bitmap and bitmap.group(1) in icons:
                     old_icon = bitmap.group(1)
                     if old_icon not in icon_map:
                         icon = icons[old_icon]
-                        new_icon = gid()
+                        new_icon = gid("icon " + script)
                         icon = GUID_ATTR.sub('guid="' + new_icon + '"', icon, count=1)
                         icon_map[old_icon] = new_icon
                         out_icons.append(icon)
@@ -87,7 +118,11 @@ def take_group(path: Path):
             item = item.replace(old, macro_map[old], 1)
             kept = True
         if kept:
-            lines = ['      <tool_bar_item guid="' + gid() + '">']
+            left = SIDE_RE["left_macro_id"].search(raw_item).group(1).strip()
+            lines = ['      <tool_bar_item guid="' + gid("item " + script_of(macros[left])) + '">']
+            name = TEXT_RE.search(item)
+            if name:
+                lines.append("        " + name.group(0))
             for side, pattern in SIDE_RE.items():
                 found = pattern.search(item)
                 if found:
@@ -98,8 +133,10 @@ def take_group(path: Path):
 
 
 def toolbar_icon():
+    if "tab icon block" in KNOWN:  # 分頁圖示有自己的淺／深色 SVG，不從 PNG 重做
+        return KNOWN["tab icon"], KNOWN["tab icon block"]
     raw = base64.b64encode(TOOLBAR_PNG.read_bytes()).decode("ascii")
-    icon_guid = gid()
+    icon_guid = gid("tab icon")
     icon = (
         f'<icon guid="{icon_guid}" name="LoopFlow_R2X.svg">\n'
         "      <light><svg width=\"48\" height=\"48\" version=\"1.1\" "
@@ -112,17 +149,21 @@ def toolbar_icon():
 
 
 def main():
+    if OUT.is_file():
+        remember(OUT.read_text(encoding="utf-8"))
     groups = [take_group(path) for path in SOURCES]
     counts = [len(group[0]) for group in groups]
-    if counts != [4, 4, 4]:
-        raise SystemExit("expected 4 buttons in each source toolbar, got " + str(counts))
-    tab = gid()
+    if counts != [4, 5, 4]:
+        raise SystemExit("expected 4, 5 and 4 buttons in the source toolbars, got " + str(counts))
+    root = gid("root")
+    group_guid = gid("group")
+    tab = gid("tab")
     icon_guid, icon = toolbar_icon()
     parts = [
         '<?xml version="1.0" encoding="utf-8"?>',
-        f'<RhinoUI major_ver="5" minor_ver="0" guid="{gid()}">',
+        f'<RhinoUI major_ver="5" minor_ver="0" guid="{root}">',
         "  <tool_bar_groups>",
-        f'    <tool_bar_group guid="{gid()}" dock="top" visable="true" '
+        f'    <tool_bar_group guid="{group_guid}" dock="top" visable="true" '
         f'active_tool_bar="{tab}" hide_single_tab="False">',
         "      <text>",
         "        <locale_1033>LoopFlow R2X</locale_1033>",
@@ -145,8 +186,9 @@ def main():
     icons = [icon]
     for index, (buttons, group_macros, group_icons) in enumerate(groups):
         if index:
+            spacer = gid("spacer " + str(index))
             parts.append(
-                f'      <tool_bar_item guid="{gid()}" button_style="spacer" />'
+                f'      <tool_bar_item guid="{spacer}" button_style="spacer" />'
             )
         parts.extend(buttons)
         macros.extend(group_macros)
@@ -163,7 +205,7 @@ def main():
     parts.append("  </macros>")
     parts.append("  <icons>")
     for icon_block in icons:
-        parts.append("    " + icon_block.replace("\n", "\n    "))
+        parts.append("    " + icon_block)
     parts.extend(["  </icons>", "</RhinoUI>", ""])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     text_out = "\n".join(parts)
@@ -179,6 +221,7 @@ def main():
         "! _RBLight",
         "! _RBLightPush",
         "! _ROOpen",
+        "! _ROReMaterials",
         "! _ROModels",
         "! _ROObjects",
         "! _ROCamera",

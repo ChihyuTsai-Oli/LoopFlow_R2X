@@ -12,13 +12,15 @@ An optional combined toolbar. It calls the existing Rhino to Blender, Octane, an
 
 ## What it does
 
-The **LoopFlow R2X** tab has twelve buttons in three groups, with a separator between groups:
+The **LoopFlow R2X** tab has thirteen buttons in three groups, with a separator between groups:
 
 - Rhino to Blender Sync: R2B Config, R2B Model (button face: R2B Models; right-click R2B Objects), R2B Camera (right-click R2B Camera Push), R2B Light (right-click R2B Light Push)
-- Rhino to Octane Sync: R2O Config, R2O Model (button face: R2O Models; right-click R2O Objects), R2O Camera (right-click R2O Camera Push), R2O Point
+- Rhino to Octane Sync: R2O Config, R2O ReMaterials, R2O Model (button face: R2O Models; right-click R2O Objects), R2O Camera (right-click R2O Camera Push), R2O Point
 - Rhino to MEP Sync: R2M Open, R2M Storey, R2M Models, R2M Inbound
 
-Those three products still open their own tabs after install. Close those tabs yourself if you want to keep only this one. R2X does not include them, and it does not read their files when it runs. A button only works after that product is installed. If it is not, Rhino reports that the command was not found.
+Those three products still open their own tabs after install. Close those tabs yourself if you want to keep only this one. R2X does not include them, and it does not read their files when it runs. A button only works after that product is installed. If it is not, Rhino reports that the command was not found. R2O ReMaterials needs Rhino to Octane Sync 2.2.0 or later.
+
+To have an AI work for you or answer questions, see [Rhino to Blender Sync](https://github.com/ChihyuTsai-Oli/LoopFlow_Rhino-to-Blender-Sync#working-with-ai) (3.2.0 or later) and [Rhino to Octane Sync](https://github.com/ChihyuTsai-Oli/LoopFlow_Rhino-to-Octane-Sync#working-with-ai) (2.2.0 or later). Rhino to MEP Sync does not have this feature.
 
 ## System requirements
 
@@ -28,7 +30,7 @@ Those three products still open their own tabs after install. Close those tabs y
 
 1. Open Rhino 8 or Rhino 9 and run `PackageManager`.
 2. Search for **`loopflow-R2X-Toolbar`** and install.
-3. Or download `loopflow-r2x-toolbar-1.0.5-rh8_0-win.yak` from [Releases](https://github.com/ChihyuTsai-Oli/LoopFlow_R2X/releases) and install from file.
+3. Or download `loopflow-r2x-toolbar-1.1.0-rh8_0-win.yak` from [Releases](https://github.com/ChihyuTsai-Oli/LoopFlow_R2X/releases) and install from file.
 4. **Quit Rhino completely and reopen it.**
 5. Use the **LoopFlow R2X** tab. If it does not appear: **Tools → Options → Plug-ins**, enable **LoopFlow R2X**.
 

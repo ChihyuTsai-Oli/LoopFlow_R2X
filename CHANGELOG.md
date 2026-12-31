@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-31
+
+R2O 那組在 R2O Config 與 R2O Model 之間新增 **R2O ReMaterials**（`ROReMaterials`），共十三顆按鈕。這顆按鈕需要 Rhino to OctaneRender Sync `2.2.0` 以上。既有按鈕不變。裝完須完全關 Rhino 再開。
+
+Adds **R2O ReMaterials** (`ROReMaterials`) between R2O Config and R2O Model, for thirteen buttons in total. This button needs Rhino to OctaneRender Sync `2.2.0` or later. Existing buttons are unchanged. Quit Rhino completely after install.
+
 ## [1.0.5] - 2026-11-17
 
 Package Manager 的套件縮圖改為淺色稿。工具列圖示與指令不變。Rhino 8 與 Rhino 9 共用同一份 `rh8_0` yak，相容版已完成並通過安裝驗收。不要覆寫 `v1.0.4`。yak 145,195 bytes，SHA-256 `42071E9B3EA4EBD8C8B68011801132D6D16AE69AB260A1FEEBF758F0705FD324`。

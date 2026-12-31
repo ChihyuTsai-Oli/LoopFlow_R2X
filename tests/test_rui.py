@@ -12,6 +12,7 @@ LEFT = [
     "! _RBCamera",
     "! _RBLight",
     "! _ROOpen",
+    "! _ROReMaterials",
     "! _ROModels",
     "! _ROCamera",
     "! _ROPoint",
@@ -24,8 +25,8 @@ RIGHT = {
     1: "! _RBObjects",
     2: "! _RBCameraPush",
     3: "! _RBLightPush",
-    5: "! _ROObjects",
-    6: "! _ROCameraPush",
+    6: "! _ROObjects",
+    7: "! _ROCameraPush",
 }
 
 
@@ -50,7 +51,7 @@ class ToolbarTests(unittest.TestCase):
                 kinds.append("sep")
             else:
                 kinds.append("btn")
-        self.assertEqual(kinds, ["btn"] * 4 + ["sep"] + ["btn"] * 4 + ["sep"] + ["btn"] * 4)
+        self.assertEqual(kinds, ["btn"] * 4 + ["sep"] + ["btn"] * 5 + ["sep"] + ["btn"] * 4)
 
     def test_commands(self):
         buttons = [
@@ -58,7 +59,7 @@ class ToolbarTests(unittest.TestCase):
             for item in self.root.find("tool_bars/tool_bar")
             if item.tag == "tool_bar_item" and item.get("button_style") != "spacer"
         ]
-        self.assertEqual(len(buttons), 12)
+        self.assertEqual(len(buttons), 13)
         for index, item in enumerate(buttons):
             left = (item.findtext("left_macro_id") or "").strip()
             self.assertEqual(self.macros[left], LEFT[index])
@@ -68,18 +69,32 @@ class ToolbarTests(unittest.TestCase):
             else:
                 self.assertEqual(right, "")
 
+    def test_rename_materials_names(self):
+        """Button Editor 的 Name、Menu、Tooltip。"""
+        guid = next(key for key, script in self.macros.items() if script == "! _ROReMaterials")
+        macro = next(item for item in self.root.find("macros") if item.get("guid") == guid)
+        button = next(
+            item
+            for item in self.root.find("tool_bars/tool_bar")
+            if (item.findtext("left_macro_id") or "").strip() == guid
+        )
+        self.assertEqual(button.findtext("text/locale_1033"), "R2O ReMaterials")
+        for field in ("button_text", "tooltip"):
+            self.assertEqual(macro.findtext(field + "/locale_1033"), "R2O ReMaterials")
+        self.assertEqual(macro.findtext("menu_text/locale_1033"), "Rename Materials")
+
     def test_icons_kept_as_svg(self):
         raw = RUI.read_text(encoding="utf-8")
         self.assertNotIn("ns0:", raw)
         self.assertIn('xmlns="http://www.w3.org/2000/svg"', raw)
-        self.assertGreaterEqual(raw.count("<icon "), 13)
+        self.assertGreaterEqual(raw.count("<icon "), 14)
         self.assertNotIn("c40c3a2a", raw)
         self.assertNotIn("653f328d", raw)
         self.assertNotIn('button_type="Separator"', raw)
         self.assertEqual(raw.count('button_style="spacer"'), 2)
         for name in ("R2M Open", "R2M Storey", "R2M Models", "R2M Inbound"):
             self.assertIn("<locale_1033>{}</locale_1033>".format(name), raw)
-        self.assertEqual(raw.count("<dark>"), 13)
+        self.assertEqual(raw.count("<dark>"), 14)
 
 
 if __name__ == "__main__":
